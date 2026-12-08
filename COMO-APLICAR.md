@@ -28,8 +28,8 @@ Los tres servicios usaban `guest`/`guest` mientras el compose creaba
 conexión que no venga del propio broker**, así que ni corrigiendo el nombre
 habría conectado desde otro host o contenedor.
 
-Ahora los tres leen `RABBIT_USER` / `RABBIT_PASS`, con `digitalfix` por
-defecto, y apuntan a los dos nodos vía `addresses` en vez de un solo `host`.
+Ahora los tres leen las credenciales de las variables `RABBIT_USER` /
+`RABBIT_PASS`, y apuntan a los dos nodos vía `addresses` en vez de un solo `host`.
 Si el primer nodo cae, la conexión pasa al segundo sin reiniciar.
 
 ### Topología

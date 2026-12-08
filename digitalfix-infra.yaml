@@ -1,0 +1,254 @@
+AWSTemplateFormatVersion: "2010-09-09"
+
+Description: >
+  DigitalFix - infraestructura base del caso DSY1107.
+  Crea las tres instancias EC2, sus grupos de seguridad y la IP elastica
+  del backend, dentro de una VPC que ya existe en la cuenta.
+  NO instala software: las maquinas quedan vacias.
+
+# ---------------------------------------------------------------------------
+# Parametros: lo unico que cambia entre una cuenta y otra
+# ---------------------------------------------------------------------------
+Parameters:
+
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Description: >
+      VPC donde se crea todo. Usar la predeterminada de la cuenta,
+      que ya trae Internet Gateway y tabla de rutas configurados.
+
+  SubnetId:
+    Type: AWS::EC2::Subnet::Id
+    Description: >
+      Subred publica de esa VPC. Las tres instancias van en la misma,
+      para que se vean entre si por IP privada sin saltar de zona.
+
+  VpcCidr:
+    Type: String
+    Default: "172.31.0.0/16"
+    Description: >
+      Rango interno de la VPC. Los puertos de datos (PostgreSQL, AMQP,
+      Kafka) se abren SOLO a este rango, nunca a internet.
+      Verificar que coincida con el CIDR real de la VPC elegida.
+
+  KeyName:
+    Type: AWS::EC2::KeyPair::KeyName
+    Default: "vockey"
+    Description: >
+      Par de claves para SSH. En el Learner Lab siempre es vockey.
+
+  AmiId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
+    Description: >
+      Amazon Linux 2023 mas reciente. Se resuelve sola en cualquier
+      cuenta y region, asi no hay que copiar IDs de AMI a mano.
+
+# ---------------------------------------------------------------------------
+Resources:
+
+  # -------------------------------------------------------------------------
+  # Grupos de seguridad
+  # -------------------------------------------------------------------------
+
+  BffSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: security-bff
+      GroupDescription: Backend DigitalFix - frontend nginx, BFF y microservicios
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - Description: Frontend Nginx
+          IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+        - Description: HTTPS
+          IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+        - Description: BFF Spring Boot
+          IpProtocol: tcp
+          FromPort: 8080
+          ToPort: 8080
+          CidrIp: 0.0.0.0/0
+        - Description: SSH
+          IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Name
+          Value: security-bff
+
+  MqSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: digitalfix-mq-sg
+      GroupDescription: RabbitMQ en cluster y PostgreSQL
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - Description: PostgreSQL - solo red interna
+          IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          CidrIp: !Ref VpcCidr
+        - Description: AMQP nodo 1 - solo red interna
+          IpProtocol: tcp
+          FromPort: 5672
+          ToPort: 5672
+          CidrIp: !Ref VpcCidr
+        - Description: AMQP nodo 2 - solo red interna
+          IpProtocol: tcp
+          FromPort: 5673
+          ToPort: 5673
+          CidrIp: !Ref VpcCidr
+        - Description: Management nodo 1 - exige password fuerte
+          IpProtocol: tcp
+          FromPort: 15672
+          ToPort: 15672
+          CidrIp: 0.0.0.0/0
+        - Description: Management nodo 2 - exige password fuerte
+          IpProtocol: tcp
+          FromPort: 15673
+          ToPort: 15673
+          CidrIp: 0.0.0.0/0
+        - Description: SSH
+          IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Name
+          Value: digitalfix-mq-sg
+
+  KafkaSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: kafka-security
+      GroupDescription: Kafka de tres brokers y su interfaz web
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - Description: Brokers Kafka - solo red interna, nunca publico
+          IpProtocol: tcp
+          FromPort: 9092
+          ToPort: 9094
+          CidrIp: !Ref VpcCidr
+        - Description: Kafka UI - exige password
+          IpProtocol: tcp
+          FromPort: 8089
+          ToPort: 8089
+          CidrIp: 0.0.0.0/0
+        - Description: SSH
+          IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Name
+          Value: kafka-security
+
+  # -------------------------------------------------------------------------
+  # Instancias
+  # -------------------------------------------------------------------------
+
+  BackendInstance:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref AmiId
+      InstanceType: c7i-flex.large
+      KeyName: !Ref KeyName
+      SubnetId: !Ref SubnetId
+      SecurityGroupIds:
+        - !Ref BffSecurityGroup
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs:
+            VolumeSize: 8
+            VolumeType: gp3
+            DeleteOnTermination: true
+      Tags:
+        - Key: Name
+          Value: digitalfix-backend
+
+  MqInstance:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref AmiId
+      InstanceType: t3.small
+      KeyName: !Ref KeyName
+      SubnetId: !Ref SubnetId
+      SecurityGroupIds:
+        - !Ref MqSecurityGroup
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs:
+            VolumeSize: 16
+            VolumeType: gp3
+            DeleteOnTermination: true
+      Tags:
+        - Key: Name
+          Value: digitalfix-mq
+
+  KafkaInstance:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref AmiId
+      InstanceType: m7i-flex.large
+      KeyName: !Ref KeyName
+      SubnetId: !Ref SubnetId
+      SecurityGroupIds:
+        - !Ref KafkaSecurityGroup
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs:
+            VolumeSize: 20
+            VolumeType: gp3
+            DeleteOnTermination: true
+      Tags:
+        - Key: Name
+          Value: kafka-ec2
+
+  # -------------------------------------------------------------------------
+  # IP elastica del backend
+  # -------------------------------------------------------------------------
+
+  BackendElasticIp:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+      Tags:
+        - Key: Name
+          Value: digitalfix-backend-elastic
+
+  BackendElasticIpAssociation:
+    Type: AWS::EC2::EIPAssociation
+    Properties:
+      AllocationId: !GetAtt BackendElasticIp.AllocationId
+      InstanceId: !Ref BackendInstance
+
+# ---------------------------------------------------------------------------
+# Salidas: los datos que hay que copiar a digitalfix.env y al frontend
+# ---------------------------------------------------------------------------
+Outputs:
+
+  BackendPublicIp:
+    Description: IP fija del backend. Va en los cors.allowed-origins, en el redirect URI de Entra ID y en las integraciones del API Gateway.
+    Value: !Ref BackendElasticIp
+
+  BackendPrivateIp:
+    Description: IP privada del backend.
+    Value: !GetAtt BackendInstance.PrivateIp
+
+  MqPrivateIp:
+    Description: IP privada de RabbitMQ y PostgreSQL. Va en SPRING_RABBITMQ_HOST y en la URL de la base de datos dentro de digitalfix.env.
+    Value: !GetAtt MqInstance.PrivateIp
+
+  KafkaPrivateIp:
+    Description: IP privada de Kafka. Va en KAFKA_BOOTSTRAP_SERVERS como ip:9092,ip:9093,ip:9094 dentro de digitalfix.env.
+    Value: !GetAtt KafkaInstance.PrivateIp
+
+  SshBackend:
+    Description: Comando para entrar al backend.
+    Value: !Sub "ssh -i labsuser.pem ec2-user@${BackendElasticIp}"
