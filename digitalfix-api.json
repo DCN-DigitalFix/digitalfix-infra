@@ -1,0 +1,222 @@
+{
+  "openapi" : "3.0.1",
+  "info" : {
+    "title" : "digitalfix-api",
+    "version" : "2026-11-23 16:33:52UTC"
+  },
+  "servers" : [ {
+    "url" : "https://<ApiId>.execute-api.us-east-1.amazonaws.com/{basePath}",
+    "variables" : {
+      "basePath" : {
+        "default" : ""
+      }
+    }
+  } ],
+  "paths" : {
+    "/api/v1/{proxy+}" : {
+      "parameters" : [ {
+        "name" : "proxy+",
+        "in" : "path",
+        "description" : "Generated path parameter for proxy+",
+        "required" : true,
+        "schema" : {
+          "type" : "string"
+        }
+      } ],
+      "x-amazon-apigateway-any-method" : {
+        "responses" : {
+          "default" : {
+            "description" : "Default response for ANY /api/v1/{proxy+}"
+          }
+        },
+        "security" : [ {
+          "entra-id-authorizer" : [ ]
+        } ],
+        "x-amazon-apigateway-integration" : {
+          "payloadFormatVersion" : "1.0",
+          "type" : "http_proxy",
+          "httpMethod" : "ANY",
+          "uri" : "http://<BackendPublicIp>:8080/api/v1/{proxy}",
+          "connectionType" : "INTERNET"
+        }
+      }
+    },
+    "/api/workorders/{id}" : {
+      "get" : {
+        "responses" : {
+          "default" : {
+            "description" : "Default response for GET /api/workorders/{id}"
+          }
+        },
+        "security" : [ {
+          "entra-id-authorizer" : [ ]
+        } ],
+        "x-amazon-apigateway-integration" : {
+          "payloadFormatVersion" : "1.0",
+          "type" : "http_proxy",
+          "httpMethod" : "GET",
+          "uri" : "http://<BackendPublicIp>:8080/api/workorders/{id}",
+          "connectionType" : "INTERNET"
+        }
+      },
+      "delete" : {
+        "responses" : {
+          "default" : {
+            "description" : "Default response for DELETE /api/workorders/{id}"
+          }
+        },
+        "security" : [ {
+          "entra-id-authorizer" : [ ]
+        } ],
+        "x-amazon-apigateway-integration" : {
+          "payloadFormatVersion" : "1.0",
+          "type" : "http_proxy",
+          "httpMethod" : "DELETE",
+          "uri" : "http://<BackendPublicIp>:8080/api/workorders/{id}",
+          "connectionType" : "INTERNET"
+        }
+      },
+      "parameters" : [ {
+        "name" : "id",
+        "in" : "path",
+        "description" : "Generated path parameter for id",
+        "required" : true,
+        "schema" : {
+          "type" : "string"
+        }
+      } ]
+    },
+    "/api/health" : {
+      "get" : {
+        "responses" : {
+          "default" : {
+            "description" : "Default response for GET /api/health"
+          }
+        },
+        "x-amazon-apigateway-integration" : {
+          "payloadFormatVersion" : "1.0",
+          "type" : "http_proxy",
+          "httpMethod" : "GET",
+          "uri" : "http://<BackendPublicIp>:8080/api/health",
+          "connectionType" : "INTERNET"
+        }
+      }
+    },
+    "/api/me" : {
+      "get" : {
+        "responses" : {
+          "default" : {
+            "description" : "Default response for GET /api/me"
+          }
+        },
+        "security" : [ {
+          "entra-id-authorizer" : [ ]
+        } ],
+        "x-amazon-apigateway-integration" : {
+          "payloadFormatVersion" : "1.0",
+          "type" : "http_proxy",
+          "httpMethod" : "GET",
+          "uri" : "http://<BackendPublicIp>:8080/api/me",
+          "connectionType" : "INTERNET"
+        }
+      }
+    },
+    "/api/workorders" : {
+      "get" : {
+        "responses" : {
+          "default" : {
+            "description" : "Default response for GET /api/workorders"
+          }
+        },
+        "security" : [ {
+          "entra-id-authorizer" : [ ]
+        } ],
+        "x-amazon-apigateway-integration" : {
+          "payloadFormatVersion" : "1.0",
+          "type" : "http_proxy",
+          "httpMethod" : "GET",
+          "uri" : "http://<BackendPublicIp>:8080/api/workorders",
+          "connectionType" : "INTERNET"
+        }
+      },
+      "post" : {
+        "responses" : {
+          "default" : {
+            "description" : "Default response for POST /api/workorders"
+          }
+        },
+        "security" : [ {
+          "entra-id-authorizer" : [ ]
+        } ],
+        "x-amazon-apigateway-integration" : {
+          "payloadFormatVersion" : "1.0",
+          "type" : "http_proxy",
+          "httpMethod" : "POST",
+          "uri" : "http://<BackendPublicIp>:8080/api/workorders",
+          "connectionType" : "INTERNET"
+        }
+      }
+    },
+    "/api/workorders/{id}/estado" : {
+      "patch" : {
+        "responses" : {
+          "default" : {
+            "description" : "Default response for PATCH /api/workorders/{id}/estado"
+          }
+        },
+        "security" : [ {
+          "entra-id-authorizer" : [ ]
+        } ],
+        "x-amazon-apigateway-integration" : {
+          "payloadFormatVersion" : "1.0",
+          "type" : "http_proxy",
+          "httpMethod" : "PATCH",
+          "uri" : "http://<BackendPublicIp>:8080/api/workorders/{id}/estado",
+          "connectionType" : "INTERNET"
+        }
+      },
+      "parameters" : [ {
+        "name" : "id",
+        "in" : "path",
+        "description" : "Generated path parameter for id",
+        "required" : true,
+        "schema" : {
+          "type" : "string"
+        }
+      } ]
+    }
+  },
+  "components" : {
+    "securitySchemes" : {
+      "entra-id-authorizer" : {
+        "type" : "oauth2",
+        "flows" : { },
+        "x-amazon-apigateway-authorizer" : {
+          "identitySource" : "$request.header.Authorization",
+          "jwtConfiguration" : {
+            "audience" : [ "<ApiClientId>" ],
+            "issuer" : "https://login.microsoftonline.com/<TenantId>/v2.0"
+          },
+          "type" : "jwt"
+        }
+      }
+    },
+    "x-amazon-apigateway-integrations" : {
+      "unusedIntegration_frc1ky9" : {
+        "payloadFormatVersion" : "1.0",
+        "type" : "http_proxy",
+        "httpMethod" : "ANY",
+        "uri" : "http://<BackendPublicIp>:8080/api/{proxy}",
+        "connectionType" : "INTERNET"
+      }
+    }
+  },
+  "x-amazon-apigateway-cors" : {
+    "allowMethods" : [ "DELETE", "GET", "OPTIONS", "PATCH", "POST" ],
+    "allowHeaders" : [ "authorization", "content-type" ],
+    "maxAge" : 3600,
+    "allowCredentials" : false,
+    "allowOrigins" : [ "http://localhost:4200", "https://<BackendPublicIp>" ]
+  },
+  "x-amazon-apigateway-importexport-version" : "1.0"
+}

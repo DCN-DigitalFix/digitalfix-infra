@@ -165,7 +165,11 @@ Resources:
       BlockDeviceMappings:
         - DeviceName: /dev/xvda
           Ebs:
-            VolumeSize: 8
+            # 16 y no 8 como la instancia original: ocho JVM mas nginx
+            # mas el frontend, y el arranque crea 2 GiB de swap. Con 8
+            # quedarian unos 2 GiB libres y los logs de journald se los
+            # comen con el tiempo. El disco extra cuesta centavos al mes.
+            VolumeSize: 16
             VolumeType: gp3
             DeleteOnTermination: true
       Tags:
