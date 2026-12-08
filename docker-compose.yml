@@ -19,9 +19,9 @@ services:
     container_name: digitalfix-rabbit1
     hostname: rabbit1
     environment:
-      RABBITMQ_ERLANG_COOKIE: ${ERLANG_COOKIE:-digitalfix-cookie-compartida}
-      RABBITMQ_DEFAULT_USER: ${RABBIT_USER:-digitalfix}
-      RABBITMQ_DEFAULT_PASS: ${RABBIT_PASS:-digitalfix}
+      RABBITMQ_ERLANG_COOKIE: ${ERLANG_COOKIE:?falta ERLANG_COOKIE en .env}
+      RABBITMQ_DEFAULT_USER: ${RABBIT_USER:?falta RABBIT_USER en .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBIT_PASS:?falta RABBIT_PASS en .env}
     ports:
       - "5672:5672"      # AMQP
       - "15672:15672"    # Management UI
@@ -44,9 +44,9 @@ services:
     container_name: digitalfix-rabbit2
     hostname: rabbit2
     environment:
-      RABBITMQ_ERLANG_COOKIE: ${ERLANG_COOKIE:-digitalfix-cookie-compartida}
-      RABBITMQ_DEFAULT_USER: ${RABBIT_USER:-digitalfix}
-      RABBITMQ_DEFAULT_PASS: ${RABBIT_PASS:-digitalfix}
+      RABBITMQ_ERLANG_COOKIE: ${ERLANG_COOKIE:?falta ERLANG_COOKIE en .env}
+      RABBITMQ_DEFAULT_USER: ${RABBIT_USER:?falta RABBIT_USER en .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBIT_PASS:?falta RABBIT_PASS en .env}
     ports:
       - "5673:5672"
       - "15673:15672"
@@ -94,8 +94,8 @@ services:
     container_name: digitalfix-postgres
     environment:
       POSTGRES_DB: ${DB_NAME:-digitalfix}
-      POSTGRES_USER: ${DB_USER:-digitalfix}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-digitalfix}
+      POSTGRES_USER: ${DB_USER:?falta DB_USER en .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?falta DB_PASSWORD en .env}
     ports:
       - "5432:5432"
     volumes:
@@ -105,7 +105,7 @@ services:
     healthcheck:
       # pg_isready responde recien cuando el motor acepta conexiones. Arrancar
       # el microservicio antes de eso provoca un fallo de conexion al iniciar.
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-digitalfix} -d ${DB_NAME:-digitalfix}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:?falta DB_USER en .env} -d ${DB_NAME:-digitalfix}"]
       interval: 10s
       timeout: 5s
       retries: 10
